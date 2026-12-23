@@ -43,10 +43,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/agentloom.git"
+    "url": "https://github.com/Maxtxd/agentloom.git"
   },
   "bugs": {
-    "url": "https://github.com/OWNER/agentloom/issues"
+    "url": "https://github.com/Maxtxd/agentloom/issues"
   },
-  "homepage": "https://github.com/OWNER/agentloom#readme"
+  "homepage": "https://github.com/Maxtxd/agentloom#readme"
 }

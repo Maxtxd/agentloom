@@ -12,7 +12,7 @@ Thanks for considering a contribution.
 ## Development setup
 
 ```bash
-git clone https://github.com/OWNER/agentloom.git
+git clone https://github.com/Maxtxd/agentloom.git
 cd agentloom
 node --version   # must be >= 20.11
 node --test
