@@ -1,7 +1,7 @@
 {
   "name": "agentloom",
-  "version": "1.0.0",
-  "description": "Zero-dependency DAG orchestration for swarms of LLM subagents: budgets, retries, resumable journals, and traces.",
+  "version": "1.1.0",
+  "description": "Easy, zero-dependency DAG orchestration for swarms of LLM subagents: built-in flows, budgets, retries, resumable journals, HTML trace reports.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -20,6 +20,7 @@
   },
   "files": [
     "src",
+    "flows",
     "index.d.ts",
     "README.md",
     "LICENSE",
@@ -28,8 +29,8 @@
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "demo": "node examples/mock-pipeline.js",
-    "validate:flows": "node src/cli/bin.js validate flows/research.js && node src/cli/bin.js validate flows/code-review.js"
+    "demo": "node src/cli/bin.js demo",
+    "validate:flows": "node src/cli/bin.js validate research && node src/cli/bin.js validate code-review && node src/cli/bin.js validate council"
   },
   "keywords": [
     "llm",
@@ -39,6 +40,7 @@
     "dag",
     "multi-agent",
     "workflow",
+    "cli",
     "ai"
   ],
   "repository": {

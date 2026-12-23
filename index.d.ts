@@ -394,6 +394,22 @@ export declare function formatDuration(ms: number | null | undefined): string;
 export declare function renderSpans(spans: Span[]): string;
 export declare function spansFromRecords(records: JournalRecord[]): Span[];
 
+export interface ReportMeta {
+  flow?: string;
+  title?: string;
+  runId?: string;
+  status?: string;
+  durationMs?: number;
+  usage?: Partial<Usage>;
+  costUSD?: number;
+  journalPath?: string | null;
+  version?: string;
+  start?: number;
+}
+
+/** Render a self-contained HTML trace report (no scripts, no external assets). */
+export declare function renderHtmlReport(spans: Span[], meta?: ReportMeta): string;
+
 export interface JournalRecord {
   seq: number;
   ts: number;

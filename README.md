@@ -12,9 +12,14 @@ Agentloom runs multi-agent workflows as a dependency-ordered DAG. Every node is 
 No framework install. No runtime dependencies. Pure Node ESM, Node 20.11+.
 
 ```bash
-# no API keys, no network, no npm install
-node examples/mock-pipeline.js
-node --test
+# no API keys, no network, no npm install - runs a full multi-agent council and writes an HTML trace
+node src/cli/bin.js demo
+
+# one prompt, one agent (real provider auto-detected from env; falls back to mock when no key is set)
+node src/cli/bin.js ask "Explain DAG scheduling in two sentences"
+
+# a built-in flow by name, with a live HTML report
+OPENAI_API_KEY=sk-... node src/cli/bin.js run research --input topic="agent memory" --report report.html
 ```
 
 ---
@@ -33,9 +38,9 @@ Agentloom treats orchestration as an engineering problem:
 | **Budgets** | One `Budget` shared across every agent and nested subagent: tokens, USD, wall-clock |
 | **Failures** | Per-node retries with exponential backoff + jitter; per-node timeouts; fail-fast or skip-only-descendants modes |
 | **Durability** | Append-only JSONL journal; crash-tolerant reader; `--resume` restores completed nodes and skips finished work |
-| **Observability** | Nested spans (`run → node → llm step → tool → subagent step`) rendered as an ASCII tree or dumped as JSON |
+| **Observability** | Nested spans (`run → node → llm step → tool → subagent step`) as an ASCII tree, JSON, or a self-contained offline HTML report |
 | **Tools** | JSON-schema argument validation, sandboxed filesystem tools, opt-in shell and HTTP tools |
-| **Providers** | OpenAI-compatible, Anthropic, and local Ollama; a deterministic `MockProvider` for dry runs and tests |
+| **Providers** | OpenAI-compatible, Anthropic, and local Ollama; auto-detected from env; a deterministic `MockProvider` fallback for zero-setup dry runs and tests |
 
 ---
 
@@ -43,49 +48,77 @@ Agentloom treats orchestration as an engineering problem:
 
 Requires Node **20.11+** (uses `AbortSignal.any`). Nothing to install.
 
-### 1. Run a flow with no API keys
+### 1. One command, no API keys
 
 ```bash
-node src/cli/bin.js run flows/research.js --mock --input topic="local-first orchestration"
+node src/cli/bin.js demo
 ```
 
-`--mock` routes every agent to a local echo provider. It exercises the full scheduler, journal, and trace without network access.
+That runs the built-in `council` flow (three parallel advisors + a chair), in mock mode, prints the span tree, and writes `.agentloom/demo.html` — a self-contained trace report you can open offline. Mock mode exercises the full scheduler, journal, budgets, and spans without network access.
 
 ```bash
-node src/cli/bin.js trace .agentloom/research.jsonl
+node src/cli/bin.js ask "Explain DAG scheduling in two sentences"
+node src/cli/bin.js run research --mock --input topic="local-first orchestration"
+node src/cli/bin.js flows
+node src/cli/bin.js doctor
 ```
 
-```text
-research [ok] 4ms
-  plan [ok] 1ms
-    planner:step-1 [ok] 1ms
-  landscape [ok] 0ms
-    researcher:step-1 [ok] 0ms
-  risks [ok] 0ms
-    researcher:step-1 [ok] 0ms
-  brief [ok] 0ms
-    writer:step-1 [ok] 0ms
-```
+Without a key the CLI prints a notice and falls back to the local mock provider, so every command works on a fresh checkout. With no arguments the built-in flows still run end to end.
 
-### 2. Run against a real model
+### 2. Run against a real model — auto-detected
+
+Set exactly one of these; the CLI picks the first provider it finds and points every agent (built-in flows included) at it:
 
 ```bash
+# OpenAI (or any OpenAI-compatible endpoint via OPENAI_BASE_URL)
 export OPENAI_API_KEY=sk-...
-node src/cli/bin.js run flows/research.js --input topic="agent memory" --input audience="engineers"
+node src/cli/bin.js run research --input topic="agent memory" --input audience="engineers"
+
+# Anthropic
+export ANTHROPIC_API_KEY=sk-ant-...
+node src/cli/bin.js run code-review --input path=src/index.js
+
+# Local Ollama, no cloud key
+export OLLAMA_HOST=http://localhost:11434   # or just let --provider ollama default it
+node src/cli/bin.js run research --provider ollama --input topic="local models"
 ```
 
-Anthropic and a local Ollama server work the same way:
+Force a provider with `--provider openai|anthropic|ollama|mock`, or the model with `--model`. `--provider` fails fast if its key is missing rather than silently mocking.
+
+### 3. Built-in flows
+
+| Name | What it does |
+|---|---|
+| `research` | Planner → two parallel researchers → writer brief |
+| `code-review` | Parallel security + maintainability reviewers → lead merge |
+| `council` | Three parallel advisors (optimist, skeptic, pragmatist) → chair verdict |
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-node src/cli/bin.js run flows/code-review.js --input path=src/index.js
-
-# local model, no cloud key
-node src/cli/bin.js run flows/research.js --input topic="local models"
-# uses http://localhost:11434 unless OLLAMA_HOST is set
+node src/cli/bin.js run council -i question="Should we rewrite the parser in Rust?"
+node src/cli/bin.js run council -i question="..." -i context="small team, 6 months" --mock
 ```
 
-### 3. Use it as a library
+### 4. Reports and traces
+
+```bash
+node src/cli/bin.js run research --input topic="agent memory" --report out/research.html
+node src/cli/bin.js trace .agentloom/research.jsonl            # ASCII tree
+node src/cli/bin.js trace .agentloom/research.jsonl --html     # -> .agentloom/research.html
+node src/cli/bin.js trace .agentloom/research.jsonl --json     # raw spans
+```
+
+The HTML report is a single self-contained file (inline CSS, no scripts, no external assets, all span text HTML-escaped): status cards, token/duration totals, nested tree with timeline bars, attributes, and error details.
+
+### 5. Scaffold your own flow
+
+```bash
+node src/cli/bin.js init            # writes flows/starter.js
+node src/cli/bin.js init ./my-proj  # or a subdirectory
+node src/cli/bin.js validate flows/starter.js
+node src/cli/bin.js run flows/starter.js --mock --input topic="agent memory"
+```
+
+### 6. Use it as a library
 
 ```js
 import { defineFlow, runFlow, OpenAIProvider, fsTools } from 'agentloom';
@@ -330,7 +363,8 @@ mock-demo [ok] 5ms
 ```
 
 - `result.trace` — `Tracer#toJSON()` span array for the run
-- `agentloom trace <journal.jsonl>` — rebuilds the same tree from a journal (`--json` for raw spans)
+- `renderHtmlReport(spans, meta)` — exported self-contained HTML report; the CLI writes it with `--report <file>` or `trace <journal> --html [file]`
+- `agentloom trace <journal.jsonl>` — rebuilds the same tree from a journal (`--json` for raw spans, `--html` for the report)
 - Spans carry `status`, `durationMs`, `attrs` (agent, model, tokens, tool calls, attempt), and `error: { name, message, code }`
 
 ---
@@ -418,16 +452,38 @@ Implement that one method to plug in any other model API. `normalizeResponse()` 
 ## CLI
 
 ```text
-agentloom run <flow.js> [options]
-agentloom validate <flow.js>
-agentloom trace <journal.jsonl> [--json]
+agentloom demo [--quiet] [--json]                 built-in council flow, mock provider, HTML report
+agentloom ask "<prompt>" [options]                one prompt to one agent
+agentloom run <flow.js|name> [options]            run a flow file or built-in (research, code-review, council)
+agentloom flows                                   list built-in flows with orders and examples
+agentloom init [dir] [--force]                    scaffold flows/starter.js
+agentloom validate <flow.js|name>                 validate graph and print topological order
+agentloom trace <journal.jsonl> [--html [file]] [--json]
+agentloom doctor                                  check Node, env, provider detection, built-ins
 agentloom --help | --version
 ```
 
+Flow files are ES modules whose default export is `defineFlow(...)`. Anywhere a `<flow.js|name>` is accepted you can pass a path or a built-in name.
+
+### Provider selection
+
+The CLI auto-detects from the environment, in this order:
+
+1. `OPENAI_API_KEY` → openai (`OPENAI_BASE_URL`, `OPENAI_MODEL`)
+2. `ANTHROPIC_API_KEY` → anthropic (`ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL`)
+3. `OLLAMA_HOST` → ollama (`OLLAMA_MODEL`, default host `http://localhost:11434`)
+4. nothing set → local mock provider, with a notice on stderr
+
+Agents that name a provider the CLI could not build (for example `provider: 'openai'` when only `ANTHROPIC_API_KEY` is set, or any flow under `--mock`) are pointed at the default provider with its default model, so built-in flows run unchanged on any configured backend. Force one with `--provider openai|anthropic|ollama|mock`; overriding `--provider` with no key is a usage error (exit 2), not a silent mock.
+
+### `run` options
+
 | Option | Default | Meaning |
 |---|---|---|
-| `--input key=value` | — | Flow input (repeatable) |
+| `--input key=value`, `-i` | — | Flow input (repeatable) |
 | `--input-file <file>` | — | JSON file merged into input |
+| `--provider <name>` | auto | Force openai, anthropic, ollama, or mock |
+| `--model <name>` | provider default | Override the model for every agent |
 | `--concurrency <n>` | `4` | Max nodes running at once |
 | `--retries <n>` | `2` | Default retries per node (CLI default) |
 | `--timeout-ms <ms>` | none | Default per-node timeout |
@@ -442,12 +498,34 @@ agentloom --help | --version
 | `--mock` | `false` | Route all agents to a local echo provider |
 | `--allow-shell` | `false` | Attach the shell tool |
 | `--allow-http` | `false` | Attach the HTTP tool |
+| `--report <file>` | none | Write an HTML trace report |
 | `--json` | `false` | Print the full result object; suppress progress |
-| `--quiet` | `false` | Suppress progress lines |
+| `--quiet`, `-q` | `false` | Suppress progress lines |
+
+On a successful run the CLI prints a summary (`status`, node count, duration, provider, token totals, journal path, optional report path) followed by the text of every sink node (nodes no other node depends on).
+
+### `ask` options
+
+```text
+agentloom ask "Summarise README.md" --tools read_file --system "Be brief."
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--system <text>` | concise assistant | System prompt |
+| `--tools <list>` | none | Comma-separated: `read_file,write_file,list_dir,shell,http_get` |
+| `--allow-shell` / `--allow-http` | `false` | Shorthand for the opt-in tools |
+| `--max-steps <n>` | `4` | Max model calls |
+| `--timeout-ms <ms>` | none | Abort the whole ask |
+| `--max-tokens <n>` / `--max-cost <usd>` / `--max-wall-ms <ms>` | none | Budget caps |
+| `--mock` / `--provider` / `--model` | auto | Provider selection as above |
+| `--report <file>` | none | HTML trace report |
+| `--json` | `false` | Print `{ text, usage, steps, provider, model }` |
+| `--quiet`, `-q` | `false` | Suppress the stats line |
+
+`ask` prints the answer on stdout and its stats on stderr, so `agentloom ask ... > answer.txt` stays clean.
 
 Exit codes: `0` success, `1` run failed or aborted, `2` usage/CLI error. Progress lines are ASCII: `[start]`, `[ok]`, `[retry]`, `[fail]`, `[skip]`, `[resume]`.
-
-Flow files are ES modules whose default export is `defineFlow(...)`. `agentloom validate` imports the flow, validates the graph, and prints the topological order.
 
 ---
 
@@ -495,7 +573,7 @@ More detail in [docs/architecture.md](docs/architecture.md) and [docs/writing-fl
 node --test
 ```
 
-81 tests across 9 files, zero test dependencies (`node:test` + `node:assert/strict`), covering:
+94 tests across 10 files, zero test dependencies (`node:test` + `node:assert/strict`), covering:
 
 - deterministic topological ordering and graph validation errors
 - concurrency caps, fail-fast cancellation, `failFast: false` descendant skipping
@@ -507,6 +585,7 @@ node --test
 - OpenAI and Anthropic request/response conversion against fake `fetch`
 - filesystem path-escape protection, shell timeout and process-tree kill
 - CLI `run --mock`, `--json`, `validate`, `trace`, `--resume`, exit codes
+- CLI UX: `demo`, `ask`, `flows`, `init`, `doctor`, built-in flow names, provider fallback, HTML report generation and escaping
 
 CI runs the suite on Node 20 and 22 with no install step ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
@@ -520,6 +599,7 @@ CI runs the suite on Node 20 and 22 with no install step ([.github/workflows/ci.
 | `examples/delegation.js` | Lead agent delegating arithmetic to a specialist subagent |
 | `flows/research.js` | Planner → two parallel researchers → writer |
 | `flows/code-review.js` | Parallel security and maintainability reviewers → lead merge |
+| `flows/council.js` | Three parallel advisors (optimist, skeptic, pragmatist) → chair verdict |
 
 ---
 

@@ -2,6 +2,7 @@ export { defineFlow } from './flows.js';
 export { validateFlow } from './core/graph.js';
 export { runFlow } from './core/scheduler.js';
 export { Tracer, renderSpans, spansFromRecords, formatDuration } from './core/trace.js';
+export { renderHtmlReport } from './core/report.js';
 export { Journal, ensureSerializable } from './core/journal.js';
 export { Budget } from './core/budget.js';
 export { backoffDelay, sleep } from './core/retry.js';

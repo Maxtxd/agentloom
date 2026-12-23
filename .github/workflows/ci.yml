@@ -29,7 +29,12 @@ jobs:
           node examples/delegation.js
       - name: Validate bundled flows
         run: |
-          node src/cli/bin.js validate flows/research.js
-          node src/cli/bin.js validate flows/code-review.js
+          node src/cli/bin.js validate research
+          node src/cli/bin.js validate code-review
+          node src/cli/bin.js validate council
       - name: CLI smoke run (mock)
-        run: node src/cli/bin.js run flows/research.js --mock --quiet --journal .agentloom/ci.jsonl
+        run: |
+          node src/cli/bin.js demo --quiet --json > demo.json
+          node src/cli/bin.js run research --mock --quiet --journal .agentloom/ci.jsonl
+          node src/cli/bin.js ask "ping" --mock --quiet
+          node src/cli/bin.js doctor

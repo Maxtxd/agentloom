@@ -29,7 +29,7 @@ function runCli(args, { env = {}, cwd = repoRoot } = {}) {
   return spawnSync(process.execPath, [binPath, ...args], {
     cwd,
     encoding: 'utf8',
-    env: { ...process.env, OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', ...env },
+    env: { ...process.env, OPENAI_API_KEY: '', ANTHROPIC_API_KEY: '', OLLAMA_HOST: '', ...env },
   });
 }
 
@@ -187,10 +187,12 @@ test('CLI trace renders a journal written by a previous run', () => {
 test('CLI prints its version and help', () => {
   const version = runCli(['--version']);
   assert.equal(version.status, 0, version.stderr);
-  assert.equal(version.stdout.trim(), '1.0.0');
+  assert.equal(version.stdout.trim(), '1.1.0');
   const help = runCli(['--help']);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /agentloom run <flow\.js>/);
+  assert.match(help.stdout, /run <flow\.js\|name>/);
+  assert.match(help.stdout, /ask <prompt>/);
+  assert.match(help.stdout, /agentloom demo/);
   assert.match(help.stdout, /--mock/);
 });
 
@@ -219,12 +221,19 @@ test('CLI tolerates bad flags and missing files with exit code 2', () => {
   assert.match(unknown.stderr, /Unknown command "dance"/);
 });
 
-test('CLI fails cleanly when a keyed provider is needed and no key is set', () => {
+test('CLI falls back to mock mode with a notice when no key is set', () => {
   const dir = tempDir();
-  const cli = runCli(['run', 'flows/research.js', '--quiet', '--journal', path.join(dir, 'nokey.jsonl')]);
-  assert.equal(cli.status, 1);
-  assert.match(cli.stderr, /error \[plan\]/);
-  assert.match(cli.stderr, /wants provider "openai"/);
+  const cli = runCli(['run', 'flows/research.js', '--journal', path.join(dir, 'nokey.jsonl')]);
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.match(cli.stderr, /\[provider\] no API key found/);
+  assert.match(cli.stdout, /status=ok/);
+  assert.match(cli.stdout, /provider=mock/);
+});
+
+test('CLI errors clearly when an explicitly forced provider has no key', () => {
+  const cli = runCli(['run', 'research', '--provider', 'openai', '--quiet']);
+  assert.equal(cli.status, 2);
+  assert.match(cli.stderr, /Provider "openai" needs OPENAI_API_KEY/);
 });
 
 test('CLI --resume reuses completed nodes and --input-file merges JSON', () => {
