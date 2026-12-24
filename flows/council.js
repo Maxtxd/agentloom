@@ -1,4 +1,4 @@
-import { defineFlow } from '../src/index.js';
+import { defineFlow, DEFAULT_MODEL } from '../src/index.js';
 
 const DEFAULT_QUESTION = 'Should a small team build its own agent orchestration layer or adopt an existing framework?';
 
@@ -15,7 +15,7 @@ export default defineFlow({
   agents: {
     optimist: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are the optimist on a decision council. Argue the strongest realistic case for the ' +
         'proposal: upside, timing, leverage, and what has to be true for it to work. Be concrete ' +
@@ -25,7 +25,7 @@ export default defineFlow({
     },
     skeptic: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are the skeptic on a decision council. Attack the proposal where it is weakest: ' +
         'hidden costs, failure modes, opportunity cost, and the assumptions most likely to break. ' +
@@ -35,7 +35,7 @@ export default defineFlow({
     },
     pragmatist: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are the pragmatist on a decision council. Ignore ideology: describe the smallest ' +
         'concrete next step, what it would cost, how you would know it is working, and when to ' +
@@ -45,7 +45,7 @@ export default defineFlow({
     },
     chair: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are the chair of a decision council. Merge the three advisor notes into one verdict: ' +
         'Recommendation, Why, Biggest risk, First move. Drop unsupported claims, note where the ' +

@@ -1,4 +1,4 @@
-import { defineFlow } from '../src/index.js';
+import { defineFlow, DEFAULT_MODEL } from '../src/index.js';
 
 function describeChange(input) {
   if (input.diff) return `Review this diff:\n\n${input.diff}`;
@@ -26,7 +26,7 @@ export default defineFlow({
   agents: {
     security: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are a security reviewer. Report only real, reachable issues with concrete file or ' +
         'line references and a fix. Classify each finding as high, medium, or low. If you find ' +
@@ -36,7 +36,7 @@ export default defineFlow({
     },
     maintainer: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are a senior maintainer reviewing for correctness, edge cases, error handling, ' +
         'naming, and test gaps. Be specific and concise. If the change is clean, say so plainly.',
@@ -45,7 +45,7 @@ export default defineFlow({
     },
     lead: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are the review lead. Merge the specialist reports into one ordered list of ' +
         'findings, most severe first. Deduplicate, drop anything unsupported, and end with a ' +

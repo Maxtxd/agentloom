@@ -1,4 +1,4 @@
-import { defineFlow } from '../src/index.js';
+import { defineFlow, DEFAULT_MODEL } from '../src/index.js';
 
 const DEFAULT_TOPIC = 'local-first multi-agent orchestration';
 
@@ -17,7 +17,7 @@ export default defineFlow({
   agents: {
     planner: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are a research planner. Given a topic and audience, return 3-5 sharp, answerable ' +
         'research questions as a numbered list. No preamble.',
@@ -26,7 +26,7 @@ export default defineFlow({
     },
     researcher: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are a careful researcher. Answer only the questions assigned to you. Be concrete: ' +
         'facts, numbers, trade-offs, named projects. If a narrow sub-question would save work, ' +
@@ -36,7 +36,7 @@ export default defineFlow({
     },
     writer: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: DEFAULT_MODEL,
       system:
         'You are a technical writer. Merge the research notes into a tight brief with sections: ' +
         'Summary, Key findings, Risks and open questions, Recommendation. Do not invent facts ' +
