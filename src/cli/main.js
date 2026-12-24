@@ -14,7 +14,11 @@ import { AnthropicProvider } from '../providers/anthropic.js';
 import { ToolRegistry } from '../tools/tool.js';
 import { fsTools, shellTool, httpTool } from '../tools/builtin.js';
 import { isAbortError, isTimeoutError, TimeoutError } from '../core/errors.js';
+import { createDashboardServer } from '../dashboard/server.js';
+import { listRuns } from '../dashboard/state.js';
 import { VERSION } from '../version.js';
+import { DEFAULT_MODEL } from '../defaults.js';
+import { spawn } from 'node:child_process';
 
 class CliError extends Error {}
 
@@ -39,6 +43,7 @@ COMMANDS
   init [dir]                      Scaffold flows/starter.js
   validate <flow.js|name>         Check a flow graph and print its order
   trace <journal.jsonl> [--html [file]] [--json]   Render a journal trace (ASCII or HTML)
+  dashboard [--dir <dir>] [--port 4317]           Live pixel-art agent office from your journals
   doctor                          Check Node version, providers, and built-in flows
   --help | --version
 
@@ -82,8 +87,18 @@ RUN OPTIONS
   --json                 Print the full run result as JSON
   --quiet                Suppress progress lines
 
+DASHBOARD OPTIONS (agentloom dashboard)
+  --dir <dir>            Journal folder to watch (default .agentloom)
+  --port <n>             Port to listen on (default 4317; auto-increments if busy)
+  --host <host>          Bind address (default 127.0.0.1; use 0.0.0.0 for LAN)
+  --run <file.jsonl>     Pin the dashboard to one journal file
+  --no-open              Do not launch the browser
+  --json                 Print { url, port, dir, version, runs } and keep serving
+
 EXAMPLES
   agentloom demo
+  agentloom dashboard
+  agentloom dashboard --dir .agentloom --port 4317
   agentloom run research --input topic="agent memory"
   agentloom run code-review --input path=src/index.js
   agentloom ask "What changed in Node 22?" --tools read_file --system "Be brief."
@@ -165,6 +180,9 @@ export async function main(argv, io = {}) {
     if (command === 'trace') {
       return commandTrace({ positional, flags, out, err, cwd });
     }
+    if (command === 'dashboard') {
+      return await commandDashboard({ flags, out, err, cwd });
+    }
     if (command === 'validate') {
       return await commandValidate({ positional, out, cwd });
     }
@@ -187,7 +205,7 @@ function parseArgv(argv) {
   const SHORT = { '-h': '--help', '-v': '--version', '-i': '--input', '-q': '--quiet' };
   const BOOLEAN_FLAGS = new Set([
     'help', 'version', 'resume', 'json', 'quiet', 'mock', 'allow-shell', 'allow-http',
-    'fail-fast', 'debug', 'force', 'verbose',
+    'fail-fast', 'debug', 'force', 'verbose', 'no-open',
   ]);
   const tokens = argv.map((token) => SHORT[token] ?? token);
   for (let i = 0; i < tokens.length; i++) {
@@ -304,7 +322,7 @@ function providerSetup(env, { mock = false, provider, model } = {}) {
     providers.openai = new OpenAIProvider({
       apiKey: env.OPENAI_API_KEY,
       baseUrl: env.OPENAI_BASE_URL || 'https://api.openai.com/v1',
-      model: model || env.OPENAI_MODEL || 'gpt-4.1-mini',
+      model: model || env.OPENAI_MODEL || DEFAULT_MODEL,
     });
     detected.push('openai');
   }
@@ -725,6 +743,61 @@ async function commandDemo({ flags, out, err, cwd }) {
   return 0;
 }
 
+function openBrowser(url) {
+  try {
+    if (process.platform === 'win32') {
+      spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    } else if (process.platform === 'darwin') {
+      spawn('open', [url], { detached: true, stdio: 'ignore' }).unref();
+    } else {
+      spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
+    }
+  } catch {
+    // Headless or no default browser: the URL is printed for manual opening.
+  }
+}
+
+async function commandDashboard({ flags, out, cwd }) {
+  const dir = path.resolve(cwd, typeof flags.dir === 'string' ? flags.dir : '.agentloom');
+  const port = parseNumber(flags.port, 'port', { integer: true, min: 0, max: 65535 }) ?? 4317;
+  const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
+  const pinned = typeof flags.run === 'string' ? flags.run : null;
+
+  const dash = createDashboardServer({ dir });
+  const info = await dash.listen(port, host);
+  dash.startWatching();
+  const runs = listRuns(dir).map((run) => run.file);
+
+  if (flags.json) {
+    out(JSON.stringify({ url: info.url, port: info.port, host: info.host, dir, version: VERSION, runs }, null, 2));
+  } else {
+    out('agentloom dashboard - agent office is live');
+    out('');
+    out(`url=${info.url}`);
+    out(`dir=${dir}`);
+    out(`runs=${runs.length ? runs.join(', ') : '(none yet - run: agentloom demo)'}`);
+    if (pinned) out(`run=${pinned}`);
+    out('');
+    out('Watching journals for changes. Ctrl+C to close the office.');
+    if (!flags['no-open']) openBrowser(info.url);
+  }
+
+  await new Promise((resolve) => {
+    let closing = false;
+    const stop = () => {
+      if (closing) return;
+      closing = true;
+      dash
+        .close()
+        .catch(() => {})
+        .finally(() => resolve());
+    };
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+  });
+  return 0;
+}
+
 async function commandFlows({ out }) {
   const names = listBuiltinNames();
   out('BUILT-IN FLOWS');
@@ -782,7 +855,7 @@ async function commandDoctor({ out, env, cwd }) {
   out('  environment');
   const rows = [
     ['OPENAI_API_KEY', env.OPENAI_API_KEY ? 'set' : 'not set'],
-    ['OPENAI_MODEL', env.OPENAI_MODEL || '(default gpt-4.1-mini)'],
+    ['OPENAI_MODEL', env.OPENAI_MODEL || `(default ${DEFAULT_MODEL})`],
     ['ANTHROPIC_API_KEY', env.ANTHROPIC_API_KEY ? 'set' : 'not set'],
     ['ANTHROPIC_MODEL', env.ANTHROPIC_MODEL || '(default claude-sonnet-4-5)'],
     ['OLLAMA_HOST', env.OLLAMA_HOST || 'not set (default http://localhost:11434)'],
