@@ -140,7 +140,7 @@ test('flows lists the built-in flows with orders and examples', () => {
 test('doctor reports Node, provider state, and builtins', () => {
   const cli = runCli(['doctor']);
   assert.equal(cli.status, 0, cli.stderr);
-  assert.match(cli.stdout, /agentloom doctor 1\.1\.0/);
+  assert.match(cli.stdout, /agentloom doctor 1\.2\.0/);
   assert.match(cli.stdout, /node\s+v\d+\.\d+\.\d+ ok/);
   assert.match(cli.stdout, /none configured/);
   assert.match(cli.stdout, /builtins\s+code-review, council, research/);

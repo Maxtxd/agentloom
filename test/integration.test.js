@@ -187,7 +187,7 @@ test('CLI trace renders a journal written by a previous run', () => {
 test('CLI prints its version and help', () => {
   const version = runCli(['--version']);
   assert.equal(version.status, 0, version.stderr);
-  assert.equal(version.stdout.trim(), '1.1.0');
+  assert.equal(version.stdout.trim(), '1.2.0');
   const help = runCli(['--help']);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /run <flow\.js\|name>/);
