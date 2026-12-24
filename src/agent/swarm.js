@@ -140,7 +140,7 @@ export function createSwarm({
     const tools = buildTools(def, { depth, spawns: spawns ?? { count: 0 } });
     return await runAgentLoop({
       agentName,
-      model: def.model,
+      model: def.model ?? provider.model ?? null,
       provider,
       system: def.system,
       prompt,
