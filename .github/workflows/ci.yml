@@ -38,3 +38,15 @@ jobs:
           node src/cli/bin.js run research --mock --quiet --journal .agentloom/ci.jsonl
           node src/cli/bin.js ask "ping" --mock --quiet
           node src/cli/bin.js doctor
+      - name: Dashboard smoke test
+        run: |
+          node src/cli/bin.js dashboard --no-open --port 4399 --dir .agentloom > dashboard.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4399/api/health > /dev/null && break
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:4399/api/health | grep -q '"version":"1.2.0"'
+          curl -fsS http://127.0.0.1:4399/ | grep -q 'Agentloom'
+          curl -fsS http://127.0.0.1:4399/office.js | grep -q 'OfficeScene'
+          curl -fsS "http://127.0.0.1:4399/api/state?run=ci.jsonl" | grep -q '"agents"'
+          kill %1
