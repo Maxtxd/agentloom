@@ -1,4 +1,4 @@
-// Type definitions for agentloom 1.0.0
+// Type definitions for agentloom 1.2.0
 // Zero-dependency ESM orchestrator for swarms of LLM subagents.
 
 export declare const VERSION: string;
@@ -550,3 +550,120 @@ export interface FlowRunResult {
 }
 
 export declare function runFlow(flow: FlowDefinition, options?: RunFlowOptions): Promise<FlowRunResult>;
+
+// ---------------------------------------------------------------------------
+// Live dashboard
+// ---------------------------------------------------------------------------
+
+export interface AgentLook {
+  skin: string;
+  hair: string;
+  hairHi: string;
+  shirt: string;
+  accent: string;
+  style: number;
+  glasses: boolean;
+}
+
+export type DashboardAgentStatus = 'working' | 'retrying' | 'ok' | 'failed' | 'aborted' | 'skipped' | 'queued';
+
+export interface WorkSnapshot {
+  ts: number;
+  kind: 'start' | 'step' | 'tool' | 'done' | 'error' | 'retry' | 'skip' | 'subagent' | string;
+  label: string;
+  text: string;
+}
+
+export interface DashboardAgent {
+  id: string;
+  name: string;
+  role: string;
+  nodeId: string;
+  desk: number;
+  status: DashboardAgentStatus;
+  statusLabel: string;
+  attempt: number;
+  model: string | null;
+  startedAt: number | null;
+  endedAt: number | null;
+  durationMs: number | null;
+  usage: { inputTokens: number; outputTokens: number; totalTokens: number };
+  steps: number;
+  tools: string[];
+  error: { name: string; message: string; code: string } | null;
+  output: string;
+  assignment: string;
+  meta: string;
+  snapshots: WorkSnapshot[];
+  look: AgentLook;
+}
+
+export interface DashboardRun {
+  file: string | null;
+  flow: string;
+  runId: string | null;
+  status: 'working' | 'ok' | 'failed' | 'aborted' | string;
+  input: Record<string, any>;
+  resumed: boolean;
+  startedAt: number | null;
+  endedAt: number | null;
+  durationMs: number | null;
+  usage: { inputTokens: number; outputTokens: number; totalTokens: number };
+  floorSize: number;
+  floorCount: number;
+  agents: DashboardAgent[];
+}
+
+export interface DashboardRunSummary {
+  file: string;
+  flow: string;
+  runId: string | null;
+  status: string;
+  startedAt: number;
+  updatedAt: number;
+  durationMs: number | null;
+  nodes: number;
+  working: number;
+  tokens: number;
+}
+
+export interface DashboardState {
+  generatedAt: number;
+  dirName: string;
+  floorSize: number;
+  runs: DashboardRunSummary[];
+  run: DashboardRun | null;
+}
+
+export declare function buildRunState(records: unknown[], options?: { file?: string | null }): DashboardRun;
+export declare function dashboardState(options?: { dir?: string; run?: string | null }): DashboardState;
+export declare function listRuns(dir: string): DashboardRunSummary[];
+export declare function resolveRunFile(dir: string, requested?: string | null): string | null;
+export declare function lookFor(name: string): AgentLook;
+export declare function titleCase(value: string): string;
+
+export interface DashboardServerOptions {
+  dir?: string;
+  publicDir?: string;
+  version?: string;
+  pollMs?: number;
+  keepAliveMs?: number;
+}
+
+export interface DashboardListenInfo {
+  port: number;
+  host: string;
+  url: string;
+}
+
+export interface DashboardServer {
+  server: import('node:http').Server;
+  dir: string;
+  startWatching(): void;
+  stopWatching(): void;
+  broadcast(): void;
+  listen(port?: number, host?: string, options?: { retries?: number }): Promise<DashboardListenInfo>;
+  close(): Promise<void>;
+}
+
+export declare function createDashboardServer(options?: DashboardServerOptions): DashboardServer;

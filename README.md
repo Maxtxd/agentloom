@@ -118,7 +118,37 @@ node src/cli/bin.js validate flows/starter.js
 node src/cli/bin.js run flows/starter.js --mock --input topic="agent memory"
 ```
 
-### 6. Use it as a library
+### 6. Watch it run: the Agent Office dashboard
+
+```bash
+node src/cli/bin.js dashboard                 # serves http://127.0.0.1:4317/ for ./.agentloom and opens it
+node src/cli/bin.js dashboard --dir .agentloom --port 4317 --no-open
+node src/cli/bin.js dashboard --run research.jsonl
+```
+
+![Agentloom Agent Office dashboard showing seven agents at work](./docs/dashboard.png)
+
+The dashboard is a zero-dependency live pixel-art office built straight from your journals:
+
+- **Every worker is a desk.** Agents are placed in the order they appear in the run; the same agent id always gets the same sprite (hair, skin, shirt, accent, glasses). Status drives the monitor screen: scrolling code while working, a green tick on success, a red alert on failure, dim bars when idle.
+- **Click any desk or crew row** to open the inspector: token/time stats, the current assignment, live work snapshots, tool calls, and the final output.
+- **Live updates over SSE.** The server tails the run's `.jsonl` journal and pushes new spans/messages as they land — no refresh, no polling from the browser. Snapshots make the agent sparkle.
+- **Runs with more than six workers** split across floor tabs in the stage header; the crew list and run overview cover everyone.
+- **Ambient office**: skyline windows with twinkling stars and a shooting star, neon `AGENTLOOM` sign, string lights, wall clock, whiteboard, shelf, blinking server rack, plants, lounge, a cat on empty desks, and a roaming robot vacuum. Everything is hand-coded pixel art on a 640x340 buffer with nearest-neighbour scaling — no images, no build step, no external fonts.
+- **Endpoints**: `GET /api/health`, `GET /api/state?run=<file>`, `GET /api/events?run=<file>` (SSE), plus static assets from `src/dashboard/public/`. The server binds `127.0.0.1` by default and only reads journal files inside the chosen `--dir`.
+
+Dashboard options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--dir <dir>` | `.agentloom` | Directory containing `*.jsonl` journal files |
+| `--port <n>` | `4317` | HTTP port (`0` picks a free port) |
+| `--host <host>` | `127.0.0.1` | Bind address |
+| `--run <file>` | first/latest | Journal file to open first |
+| `--no-open` | `false` | Do not open the browser automatically |
+| `--json` | `false` | Print `{ url, host, port, dir, runs }` as JSON on startup |
+
+### 7. Use it as a library
 
 ```js
 import { defineFlow, runFlow, OpenAIProvider, fsTools } from 'agentloom';
@@ -128,21 +158,21 @@ const flow = defineFlow({
   agents: {
     planner: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: 'deepseek-v4.1-flash-1214',
       system: 'Return a short list of research questions. No preamble.',
       tools: [],
       maxSteps: 1,
     },
     researcher: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: 'deepseek-v4.1-flash-1214',
       system: 'Answer the questions. Delegate narrow sub-questions with the subagent tool.',
       tools: ['read_file', 'subagent'],
       maxSteps: 4,
     },
     writer: {
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: 'deepseek-v4.1-flash-1214',
       system: 'Synthesize the notes into a brief.',
       tools: [],
       maxSteps: 1,
@@ -459,6 +489,7 @@ agentloom flows                                   list built-in flows with order
 agentloom init [dir] [--force]                    scaffold flows/starter.js
 agentloom validate <flow.js|name>                 validate graph and print topological order
 agentloom trace <journal.jsonl> [--html [file]] [--json]
+agentloom dashboard [--dir <dir>] [--port 4317] [--host 127.0.0.1] [--run <file>] [--no-open] [--json]
 agentloom doctor                                  check Node, env, provider detection, built-ins
 agentloom --help | --version
 ```
@@ -469,7 +500,7 @@ Flow files are ES modules whose default export is `defineFlow(...)`. Anywhere a 
 
 The CLI auto-detects from the environment, in this order:
 
-1. `OPENAI_API_KEY` → openai (`OPENAI_BASE_URL`, `OPENAI_MODEL`)
+1. `OPENAI_API_KEY` → openai (`OPENAI_BASE_URL`, `OPENAI_MODEL`, default model `deepseek-v4.1-flash-1214`)
 2. `ANTHROPIC_API_KEY` → anthropic (`ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL`)
 3. `OLLAMA_HOST` → ollama (`OLLAMA_MODEL`, default host `http://localhost:11434`)
 4. nothing set → local mock provider, with a notice on stderr

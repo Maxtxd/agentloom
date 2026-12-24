@@ -2,6 +2,26 @@
 
 All notable changes to Agentloom are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-24
+
+### Added
+
+- `agentloom dashboard [--dir <dir>] [--port 4317] [--host 127.0.0.1] [--run <journal>] [--no-open] [--json]`: zero-dependency live **Agent Office** for any `.agentloom/` directory.
+  - Isometric pixel-art office rendered entirely in code on a 640x340 buffer: floor, walls, skyline windows, neon sign, string lights, whiteboard, shelf, server rack, desks, monitors showing live agent status, per-agent sprites, server rack LEDs, plants, lounge, cat, robot vacuum, dust and pulse effects.
+  - Per-agent sprites are derived deterministically from the agent id (hair, skin, shirt, accent, glasses) so the same agent always looks the same across runs.
+  - Right-hand inspector: selected desk, token/time stats, assignment, live work snapshots, output; click any worker or crew row to inspect. Crew list and run overview for the whole run.
+  - Multi-floor support: runs with more than six workers get floor tabs in the stage header.
+  - `GET /api/state?run=`, `GET /api/events?run=` (SSE), `GET /api/health`, static assets from `src/dashboard/public/`. Frontend is vanilla JS + Canvas with no build step and no runtime dependencies; `src/dashboard/public/` ships in the npm package.
+  - Journal watcher pushes live updates over SSE as `.jsonl` files grow; no refresh needed.
+- `docs/dashboard.png` screenshot of the dashboard with a live seven-worker run.
+
+### Changed
+
+- Default model is now `deepseek-v4.1-flash-1214` (overridable via `OPENAI_MODEL`), wired through the OpenAI provider, CLI provider auto-detection, and the bundled `research`, `code-review`, and `council` flows. `DEFAULT_MODEL` is exported from the package.
+- `MockProvider` accepts a `model` option (default `mock-1`); swarm delegation records the provider model when the node does not override it.
+- Version bumped to 1.2.0 (`agentloom dashboard` joins the CLI).
+- CI now smoke-tests the dashboard server (health, static assets, state JSON) on each push and pull request.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

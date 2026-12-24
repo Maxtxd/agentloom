@@ -1,7 +1,7 @@
 {
   "name": "agentloom",
-  "version": "1.1.0",
-  "description": "Easy, zero-dependency DAG orchestration for swarms of LLM subagents: built-in flows, budgets, retries, resumable journals, HTML trace reports.",
+  "version": "1.2.0",
+  "description": "Easy, zero-dependency DAG orchestration for swarms of LLM subagents: built-in flows, budgets, retries, resumable journals, HTML trace reports, and a live pixel-art agent office dashboard.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -24,12 +24,14 @@
     "index.d.ts",
     "README.md",
     "LICENSE",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "docs/dashboard.png"
   ],
   "scripts": {
     "test": "node --test",
     "test:watch": "node --test --watch",
     "demo": "node src/cli/bin.js demo",
+    "dashboard": "node src/cli/bin.js dashboard",
     "validate:flows": "node src/cli/bin.js validate research && node src/cli/bin.js validate code-review && node src/cli/bin.js validate council"
   },
   "keywords": [
