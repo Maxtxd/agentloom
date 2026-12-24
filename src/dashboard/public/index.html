@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agentloom ┬╖ Agent Office</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230c1426'/%3E%3Crect x='4' y='2' width='8' height='2' fill='%2339e0c0'/%3E%3Crect x='2' y='4' width='12' height='6' fill='%23ffd166'/%3E%3Crect x='5' y='6' width='2' height='2' fill='%23141b2e'/%3E%3Crect x='9' y='6' width='2' height='2' fill='%23141b2e'/%3E%3Crect x='3' y='10' width='10' height='2' fill='%23141b2e'/%3E%3Crect x='2' y='12' width='12' height='2' fill='%23c78d5a'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <canvas id="logo" width="28" height="28" aria-hidden="true"></canvas>
+        <div class="brand-text">
+          <span class="brand-name">Agentloom</span>
+          <span class="brand-sub">Agent Office</span>
+        </div>
+      </div>
+
+      <div class="run-bar">
+        <span class="live-chip" id="liveChip" data-status="idle">
+          <span class="live-dot"></span>
+          <span class="live-text" id="liveText">Waiting</span>
+        </span>
+        <label class="run-picker">
+          <span class="sr-only">Run</span>
+          <select id="runSelect" aria-label="Select run"></select>
+        </label>
+      </div>
+
+      <div class="stats" id="topStats">
+        <div class="stat">
+          <span class="stat-label">Agents</span>
+          <span class="stat-value" id="statAgents">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Working</span>
+          <span class="stat-value accent" id="statWorking">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Tokens</span>
+          <span class="stat-value" id="statTokens">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Time</span>
+          <span class="stat-value" id="statDuration">ΓÇö</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage" id="stage" aria-label="Agent office floor">
+        <div class="scene" id="scene">
+          <canvas id="office" width="640" height="340" aria-label="Isometric pixel-art office where agents sit at desks"></canvas>
+          <div class="overlay" id="labels"></div>
+          <div class="empty" id="emptyState" hidden>
+            <div class="empty-card">
+              <div class="empty-kicker">Office is quiet</div>
+              <div class="empty-title">No runs in this journal folder yet</div>
+              <p>Start a run in another terminal ΓÇö the lights come on the moment the journal lands.</p>
+              <div class="empty-cmds">
+                <code>agentloom demo</code>
+                <code>agentloom run council</code>
+                <code>agentloom ask "ping"</code>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="floor-nav" id="floorNav" hidden></div>
+        <div class="stage-foot">
+          <span class="hint">Click a desk worker to inspect their run</span>
+          <span class="legend">
+            <span class="legend-item"><i class="dot working"></i>working</span>
+            <span class="legend-item"><i class="dot ok"></i>done</span>
+            <span class="legend-item"><i class="dot failed"></i>failed</span>
+            <span class="legend-item"><i class="dot retrying"></i>retrying</span>
+            <span class="legend-item"><i class="dot skipped"></i>idle</span>
+          </span>
+        </div>
+      </section>
+
+      <aside class="inspector" id="inspector" aria-live="polite"></aside>
+    </main>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
