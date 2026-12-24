@@ -39,4 +39,14 @@ export {
 } from './providers/anthropic.js';
 export { runAgentLoop } from './agent/agent.js';
 export { createSwarm } from './agent/swarm.js';
+export {
+  buildRunState,
+  dashboardState,
+  listRuns,
+  resolveRunFile,
+  lookFor,
+  titleCase,
+} from './dashboard/state.js';
+export { createDashboardServer } from './dashboard/server.js';
+export { DEFAULT_MODEL } from './defaults.js';
 export { VERSION } from './version.js';
