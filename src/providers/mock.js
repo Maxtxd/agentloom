@@ -12,8 +12,9 @@ import { ProviderError } from '../core/errors.js';
  *   - { throw: error } to simulate a provider failure
  */
 export class MockProvider {
-  constructor({ responses = [], handler = null, name = 'mock', echo = true } = {}) {
+  constructor({ responses = [], handler = null, name = 'mock', model = 'mock-1', echo = true } = {}) {
     this.name = name;
+    this.model = model;
     this.responses = [...responses];
     this.handler = handler;
     this.echo = echo;

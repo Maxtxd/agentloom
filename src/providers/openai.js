@@ -1,4 +1,5 @@
 import { ProviderError } from '../core/errors.js';
+import { DEFAULT_MODEL } from '../defaults.js';
 import { normalizeResponse } from './provider.js';
 
 /**
@@ -85,7 +86,7 @@ export class OpenAIProvider {
   constructor({
     apiKey = process.env.OPENAI_API_KEY,
     baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
-    model = process.env.OPENAI_MODEL ?? 'gpt-4.1-mini',
+    model = process.env.OPENAI_MODEL ?? DEFAULT_MODEL,
     fetchImpl = globalThis.fetch,
     headers = {},
     name = 'openai',
